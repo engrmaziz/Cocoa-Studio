@@ -1,0 +1,49 @@
+# Dependencies and build caches
+node_modules/
+.vite/
+dist/
+.cache/
+web/dist/
+tools/app/
+
+# Python
+tools/venv/
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Blender caches, autosaves, and raw render frames
+blender/cache_*/
+blender/renders/
+*.blend1
+
+# Local media and artifacts not kept in this repo
+video/v1/
+video/frames-check/
+video/v2-check/
+video/audio/*.wav
+logs/
+*.zip
+screenshots/best/
+screenshots/desktop-*/
+screenshots/mobile-*/
+screenshots/tablet-*/
+screenshots/v2-desktop-*/
+screenshots/v2-mobile-*/
+screenshots/v2-tablet-*/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+*.log
+
+# Secrets
+.env
+.env.*
+!.env.example

@@ -1,0 +1,41 @@
+{
+ "wide": {
+  "ext": "webp",
+  "clips": [
+   {
+    "name": "pour",
+    "count": 96
+   },
+   {
+    "name": "snap",
+    "count": 72
+   }
+  ]
+ },
+ "wide-sm": {
+  "ext": "webp",
+  "clips": [
+   {
+    "name": "pour",
+    "count": 96
+   },
+   {
+    "name": "snap",
+    "count": 72
+   }
+  ]
+ },
+ "tall": {
+  "ext": "webp",
+  "clips": [
+   {
+    "name": "pour",
+    "count": 96
+   },
+   {
+    "name": "snap",
+    "count": 72
+   }
+  ]
+ }
+}

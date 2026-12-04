@@ -112,7 +112,7 @@ def endcard(n=96):
         return img
     seg.append((n, fn))
 logo_in()
-clip("pour_wide_r100_1280" if MODE == "wide" else "pour_tall_r100_540c", "Poured slow.", "01 · The pour")
+clip("pour3_wide_1280g" if MODE == "wide" else "pour3_tall_720g", "Poured slow.", "01 · The pour")
 clip("snap_wide_1280" if MODE == "wide" else "snap_tall_540", "Made to break beautifully.", "02 · The snap", speed=1.0, zoom=1.0)
 products()
 endcard()

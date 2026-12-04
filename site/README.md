@@ -1,5 +1,12 @@
 # Cocoa Studio by Esha — launch package
 
+## What's new in v3
+- **New chocolate pour.** A procedural, art-directed pour (`blender/scripts/pour3.py`): one continuous glossy ribbon falls from above, thins under gravity, lays down viscous coils that sink into a smooth, slowly spreading, mirror-glossy pool. No simulation lumps or heaps. Rendered in Cycles at 1280×720 (desktop) and 720×1280 (phones), 96 frames each.
+- **Collection drifts sideways.** The 15 pieces sit on a pinned horizontal track (GSAP ScrollTrigger). As you scroll down, the cards slide to the right: No. 01 starts on the right and later pieces come in from the left. Works on touch screens too. To flip the direction, remove `flex-direction:row-reverse` from `.grid.track` in `web/src/style.css` and swap the `x` values in `main.js`.
+- **A page for every piece.** `product.html?p=<slug>` (one template, 15 products; works on any static host). Each page has a 3D-tilt hero with parallax and floating cocoa specks. As you scroll, the description lights up word by word, then you get ingredients, animated taste-note meters, three reasons to buy, occasions, freshness and pairings, an order block (quantity + WhatsApp), and previous/next navigation (← / → keys work too). A curtain transition plays between pages. Copy lives in `web/src/details.js` (draft: Esha to approve).
+- **New music.** "Slow Pour", an original piano and strings piece (see `CREDITS.md`). It's off until the visitor taps **Music**, fades in and out, and remembers the choice across pages.
+- **Netlify.** `netlify.toml` publishes `site/` with no build command.
+
 ```
 cocoa-studio-by-esha/
 ├─ site/                      ← the finished static website (deploy this folder)
@@ -45,19 +52,20 @@ cd web
 npm install
 SITE=1 npx vite build        # outputs to ../site
 ```
-Live dev server: `cd web && npx vite` → http://127.0.0.1:5173
+Live dev server: `cd web && npx vite` → http://127.0.0.1:5173 (product pages: http://127.0.0.1:5173/product.html?p=dubai-bar)
 
 ## 4. How v2 is made (photoreal pipeline)
 Everything is rendered locally in **Blender 4.2 LTS (Cycles, CPU, OpenImageDenoise, AgX view)**. No AI image/video generators and no stock footage were used.
 
 | Piece | Technique | Script |
 |---|---|---|
-| Chocolate pour (hero + video) | Mantaflow **viscous liquid** simulation (FLIP, viscosity solver, surface tension, resolution 100, mesh upres ×2, slow-motion time scale 0.5) pouring onto a real-scale 6×11 cm bar that acts as a collider. Rendered with a dark molten-chocolate shader (subsurface, clear coat), HDRI reflections, area-light key/rim, depth of field and motion blur. | `blender/scripts/pour.py` (bake), `pour_render.py` (cameras: wide / tall / macro) |
+| Chocolate pour v3 (hero + video) | Procedural ribbon + coil + spreading pool, rebuilt per frame; glossy melted-chocolate shader (dark reddish brown, subsurface, clear coat), soft-box studio lighting, shallow depth of field. | `blender/scripts/pour3.py -- --cam wide --size 1280x720` / `--cam tall --size 720x1280` |
+| Chocolate pour v2 (retired) | Mantaflow **viscous liquid** simulation (FLIP, viscosity solver, surface tension, resolution 100, mesh upres ×2, slow-motion time scale 0.5) pouring onto a real-scale 6×11 cm bar that acts as a collider. Rendered with a dark molten-chocolate shader (subsurface, clear coat), HDRI reflections, area-light key/rim, depth of field and motion blur. | `blender/scripts/pour.py` (bake), `pour_render.py` (cameras: wide / tall / macro) |
 | Bar snap | One bar cut by a single noise-displaced fracture surface (boolean), so both halves share the same rough break face; slow-motion keyframed snap with ballistic crumbs; motion blur; floating in a dark void. | `blender/scripts/snap.py` |
 | 15 product images + gift box | Product geometry from the v1 builders exported to glTF, re-shaded in Blender with physically based food materials (tempered chocolate with subsurface + coat + micro-roughness, procedural baked-cookie crust with cracks, nuts, fruit…), stone plinth with brass rim, studio lighting, auto-framing. | `blender/scripts/products.py` |
 | Web assets | Frames → WebP sequences (`web/public/seq/{wide,wide-sm,tall}/{pour,snap}/NNN.webp`) + `manifest.json`, product WebPs (1000 px + 640 px). | `tools/process_v2.py` |
 | Promo films | Frames composited in Python (PIL: grading, vignette, brand type in Fraunces/Manrope, logo reveal, product montage) and piped to ffmpeg (H.264 CRF 19, AAC). | `tools/promo_v2.py` |
-| Music | Original ambient score synthesised in code (detuned pad, felt-piano plucks, brown-noise air, simple reverb). No samples, no third-party audio, so no licensing issues. Loudness-normalised to −18 LUFS in the video mix. | `tools/music.py` |
+| Music | "Slow Pour": original piano and strings composition written as MIDI, rendered with FluidSynth + FluidR3_GM (MIT), with reverb and EQ, mastered to −18 LUFS. | `tools/compose_v3.py` (then the fluidsynth/ffmpeg commands in CREDITS.md) |
 
 HDRIs: `studio_small_09`, `brown_photostudio_02` from Poly Haven (CC0).
 
@@ -75,23 +83,25 @@ To re-render: `blender -b --python blender/scripts/pour.py -- --mode bake --res 
 - Logos: `web/public/brand/*.svg` (masters in `brand/logo/`).
 
 ## 7. Promo videos
-`video/cocoa-studio-promo-v2-1920x1080.mp4` and `video/cocoa-studio-promo-v2-1080x1920.mp4` (vertical for Reels/Stories/Status), 32.75 s at 24 fps: logo reveal → fluid-sim pour → slow-motion snap → all 15 products with names → end card, with the original music track (`video/audio/cocoa-ambient.wav`).
+`video/cocoa-studio-promo-v2-1920x1080.mp4` and `video/cocoa-studio-promo-v2-1080x1920.mp4` (vertical for Reels/Stories/Status), 32.75 s at 24 fps: logo reveal → fluid-sim pour → slow-motion snap → all 15 products with names → end card, with the original music track "Slow Pour" (`video/audio/cocoa-slow-pour.wav`).
 ```bash
-tools/venv/bin/python tools/music.py video/audio/cocoa-ambient.wav 36
-tools/venv/bin/python tools/promo_v2.py wide video/cocoa-studio-promo-v2-1920x1080.mp4 --audio video/audio/cocoa-ambient.wav
-tools/venv/bin/python tools/promo_v2.py tall video/cocoa-studio-promo-v2-1080x1920.mp4 --audio video/audio/cocoa-ambient.wav
+tools/venv/bin/python tools/compose_v3.py video/audio/slow-pour.mid
+fluidsynth -ni -F raw.wav -r 48000 -g 0.55 -o synth.reverb.room-size=0.82 -o synth.reverb.level=0.75 -o synth.chorus.active=0 /usr/share/sounds/sf2/FluidR3_GM.sf2 video/audio/slow-pour.mid
+ffmpeg -i raw.wav -af "atrim=0:69,equalizer=f=4500:t=q:w=1:g=-2.5,equalizer=f=180:t=q:w=1:g=1.5,afade=t=out:st=63:d=6,loudnorm=I=-18:TP=-1.5" video/audio/cocoa-slow-pour.wav
+tools/venv/bin/python tools/promo_v2.py wide video/cocoa-studio-promo-v2-1920x1080.mp4 --audio video/audio/cocoa-slow-pour.wav
+tools/venv/bin/python tools/promo_v2.py tall video/cocoa-studio-promo-v2-1080x1920.mp4 --audio video/audio/cocoa-slow-pour.wav
 ```
 The v1 (illustrated, three.js) videos are kept in `video/v1/`. Footage is rendered at 1280×720 (wide) and 540×960 (tall) and upscaled with Lanczos + light unsharp mask, so the vertical cut is softer than the landscape one.
 
 ## 8. Performance and accessibility notes
 - No WebGL is needed for the main experience: the footage is plain images on a 2D canvas. The Three.js motes layer is optional and skipped with `prefers-reduced-motion`, `?reduced` or `?nogl`.
 - `prefers-reduced-motion` (or `?reduced`) turns off smooth scroll.
-- Sound is generated in the browser (WebAudio), off by default, toggled in the nav.
+- Music (`music/cocoa-slow-pour.m4a`, 1.3 MB) is off by default because browsers block autoplay. It loads only after the visitor taps Music in the nav.
 
 ## 9. Known limits
 - Frame-rate was only verified in a software-rendered headless browser, so check on a real phone and laptop before launch.
 - Product images are high-quality CGI renders, not photographs. Shapes come from simplified procedural models, so the more complex items (clusters, bark, pretzels, cookies) read as "premium render" rather than true photography. Replace them with real photos when available.
-- The pour is a resolution-100 simulation (about 1.6 mm voxels): it folds and coils like thick ganache, but very thin ribbons and tiny drips are beyond this resolution. A higher-resolution bake (150+) would take many hours on CPU.
+- The v3 pour is procedural rather than a physics simulation: the coil and pool motion are art-directed, so there are no splashes or drips, and the stream stays perfectly round.
 - The hero uses about 170 frames per encode (desktop ~2.7 MB, phones ~1.7 MB, loaded progressively). On very slow connections the coarse pass appears first.
 - The macro pour camera was only partly rendered (12 frames, `blender/renders/pour_macro_r100_1280`); it is not used in the site or videos.
 - The vertical (tall) footage is 540×960, upscaled 2× for the 1080×1920 video and on high-DPI phones; a full-HD re-render would sharpen it (roughly 4× the render time).

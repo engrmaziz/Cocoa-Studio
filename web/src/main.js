@@ -22,13 +22,14 @@ const CAT_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
 function buildDOM() {
   $('#grid').innerHTML = PRODUCTS.map((p, i) => `
     <article class="card" data-cat="${p.cat}" data-i="${i}">
-      <div class="stage" data-i="${i}">
+      <a class="stage" data-i="${i}" href="product.html?p=${p.slug}" aria-label="Open ${p.name}">
         <span class="idx">No. ${String(i + 1).padStart(2, '0')}</span><span class="cat">${CAT_LABEL[p.cat]}</span>
-        <div class="shot"><img src="${p.photo || `products/${p.slug}.webp`}" srcset="${p.photo ? '' : `products/${p.slug}-640.webp 640w, products/${p.slug}.webp 1000w`}" sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 31vw" alt="${p.name}, studio render" loading="lazy" decoding="async" width="1000" height="1075" /></div>
+        <div class="shot"><img src="${p.photo || `products/${p.slug}.webp`}" srcset="${p.photo ? '' : `products/${p.slug}-640.webp 640w, products/${p.slug}.webp 1000w`}" sizes="(max-width: 700px) 78vw, (max-width: 1100px) 46vw, 30vw" alt="${p.name}, studio render" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="1000" height="1075" /></div>
         <span class="glare" aria-hidden="true"></span>
-      </div>
+        <span class="open-pill" aria-hidden="true">Discover <i>→</i></span>
+      </a>
       <div class="card-body">
-        <h3>${p.name.replace(/ \(.+\)$/, '')}${p.sub ? `<small>${p.sub}</small>` : ''}</h3>
+        <h3><a href="product.html?p=${p.slug}">${p.name.replace(/ \(.+\)$/, '')}</a>${p.sub ? `<small>${p.sub}</small>` : ''}</h3>
         <p class="desc">${p.desc}</p>
         <ul class="notes">${p.notes.map((n) => `<li>${n}</li>`).join('')}</ul>
         <div class="card-foot">
@@ -37,13 +38,6 @@ function buildDOM() {
         </div>
       </div>
     </article>`).join('');
-  $('.filters').innerHTML = CATEGORIES.map((c, i) => `<button type="button" role="tab" data-cat="${c.id}" aria-selected="${i === 0}">${c.label}</button>`).join('');
-  $('.filters').addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    $$('.filters button').forEach((x) => x.setAttribute('aria-selected', x === b));
-    $$('.card').forEach((c) => c.classList.toggle('is-hidden', b.dataset.cat !== 'all' && c.dataset.cat !== b.dataset.cat));
-    audio.tick(); ScrollTrigger.refresh();
-  });
   const names = PRODUCTS.map((p) => p.name.replace(/Chocolate /, '').replace(/ \(.+\)$/, ''));
   const run = names.map((n) => `<span>${n}</span>`).join('');
   $('.marquee-track').innerHTML = run + run;
@@ -100,7 +94,6 @@ function wireCards() {
       el.addEventListener('pointerenter', () => { el.classList.add('hot'); audio.tick(); });
       el.addEventListener('pointerleave', () => { el.classList.remove('hot'); rx(0); ry(0); ix(0); iy(0); });
     }
-    if (!reduced) gsap.fromTo($('img', el), { yPercent: -4, scale: 1.12 }, { yPercent: 4, scale: 1.04, ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true } });
   });
 }
 
@@ -143,6 +136,16 @@ function choreograph() {
   ScrollTrigger.create({ trigger: '#hero', start: 'top top', end: () => `+=${innerHeight * (small ? 4 : 5)}`, pin: '.hero-pin', scrub: reduced ? true : 0.6, animation: tl, anticipatePin: 1,
     onUpdate: (self) => { if (motes) motes.u.uVel.value += (Math.abs(self.getVelocity()) / 4000 - motes.u.uVel.value) * 0.1; } });
 
+  // ── the collection drifts RIGHT as you scroll: No. 01 starts on the right, later pieces slide in from the left ──
+  const track = $('#grid'); const cards = $$('.card', track); const n = cards.length;
+  const dist = () => Math.max(0, track.scrollWidth - innerWidth);
+  const htw = gsap.fromTo(track, { x: () => -dist() }, { x: 0, ease: 'none' });
+  ScrollTrigger.create({ trigger: '.hscroll', start: 'top top', end: () => `+=${Math.max(innerHeight, dist() * 0.9)}`, pin: '.hpin', scrub: reduced ? true : 0.7, animation: htw, invalidateOnRefresh: true, anticipatePin: 1,
+    onUpdate: (self) => { const i = Math.min(n - 1, Math.round(self.progress * (n - 1))); $('.hcount b').textContent = String(i + 1).padStart(2, '0'); $('.hbar i').style.transform = `scaleX(${self.progress})`; } });
+  if (!reduced) cards.forEach((c) => {
+    gsap.fromTo($('.shot', c), { xPercent: -7 }, { xPercent: 7, ease: 'none', scrollTrigger: { trigger: c, containerAnimation: htw, start: 'right left', end: 'left right', scrub: true } });
+    gsap.fromTo(c, { scale: 0.9, y: 40, opacity: 0.55 }, { scale: 1, y: 0, opacity: 1, ease: 'power1.out', scrollTrigger: { trigger: c, containerAnimation: htw, start: 'right left', end: 'right 45%', scrub: true } });
+  });
   // gift box: slow push-in + copy
   const gtl = gsap.timeline({ defaults: { ease: 'none' } });
   gtl.fromTo('.gift-view img', { scale: 1.18, yPercent: 4 }, { scale: 1.02, yPercent: -2, duration: 1, ease: 'power1.out' }, 0);
@@ -154,7 +157,6 @@ function choreograph() {
     splitWords(el);
     gsap.fromTo($$('.w > span', el), { yPercent: 110 }, { yPercent: 0, duration: 1.1, stagger: 0.05, ease: 'power4.out', scrollTrigger: { trigger: el, start: 'top 85%' } });
   });
-  $$('.card').forEach((c, i) => gsap.fromTo(c, { y: 80, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, ease: 'power3.out', delay: (i % 3) * 0.08, scrollTrigger: { trigger: c, start: 'top 92%' } }));
   gsap.fromTo('.story-inner', { y: 80, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2, ease: 'power3.out', scrollTrigger: { trigger: '.story', start: 'top 70%' } });
   gsap.fromTo('.pillars li', { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, stagger: 0.12, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: '.pillars', start: 'top 88%' } });
   gsap.fromTo('.footer-word', { yPercent: 30, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1.4, ease: 'power3.out', scrollTrigger: { trigger: '.footer', start: 'top 90%' } });
@@ -190,7 +192,10 @@ function wireChrome() {
   menu.addEventListener('click', () => { const open = menu.getAttribute('aria-expanded') !== 'true'; menu.setAttribute('aria-expanded', open); mm.hidden = !open; open ? lenis?.stop() : lenis?.start(); if (open) gsap.fromTo('#mobile-menu a', { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, stagger: 0.06, duration: 0.6, ease: 'power3.out' }); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
   const snd = $('.sound');
-  snd.addEventListener('click', async () => { const on = await audio.toggle(); snd.setAttribute('aria-pressed', on); $('.sound-label').textContent = on ? 'Sound on' : 'Sound off'; snd.setAttribute('aria-label', on ? 'Sound on. Turn ambient sound off' : 'Sound off. Turn ambient sound on'); });
+  const setSnd = (on) => { snd.setAttribute('aria-pressed', on); snd.classList.toggle('on', on); $('.sound-label').textContent = on ? 'Music on' : 'Music off'; snd.setAttribute('aria-label', on ? 'Music on. Turn background music off' : 'Music off. Turn background music on'); };
+  snd.addEventListener('click', async () => setSnd(await audio.toggle()));
+  audio.resumeOnGesture(setSnd);
+  wireTransitions();
   if (!coarse) {
     const c = $('.cursor'); const dx = gsap.quickTo('.cursor-dot', 'x', { duration: 0.1 }), dy = gsap.quickTo('.cursor-dot', 'y', { duration: 0.1 });
     const rx = gsap.quickTo('.cursor-ring', 'x', { duration: 0.45, ease: 'power3' }), ry = gsap.quickTo('.cursor-ring', 'y', { duration: 0.45, ease: 'power3' });
@@ -199,6 +204,19 @@ function wireChrome() {
       if (motes) { motes.u.uMouse.value.set(e.clientX / innerWidth - 0.5, 0.5 - e.clientY / innerHeight); }
     });
   }
+}
+
+function wireTransitions() {
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="product.html"]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault(); const href = a.getAttribute('href');
+    const img = a.closest('.card')?.querySelector('.shot img');
+    gsap.timeline({ onComplete: () => (location.href = href) })
+      .set('.curtain', { display: 'grid', yPercent: 100 })
+      .to(img || {}, { scale: 1.12, duration: 0.5, ease: 'power2.in' }, 0)
+      .to('.curtain', { yPercent: 0, duration: 0.7, ease: 'power4.inOut' }, 0.05);
+  });
+  addEventListener('pageshow', (e) => { if (e.persisted) gsap.set('.curtain', { display: 'none' }); });
 }
 
 // ════════════════════ boot ════════════════════
@@ -212,7 +230,7 @@ async function boot() {
     const manifest = await (await fetch('seq/manifest.json')).json();
     const variant = portrait() ? 'tall' : innerWidth < 1100 ? 'wide-sm' : 'wide';
     seq = new Sequence($('#seq'), manifest, variant);
-    if (variant !== 'tall' && innerWidth > 1000) { seq.zoom = 1.14; seq.ox = 0.06; seq.oy = -0.02; }
+    if (variant !== 'tall' && innerWidth > 1000) { seq.zoom = 1.0; seq.ox = 0; seq.oy = 0; }
     if (variant === 'tall') { seq.zoom = 1.06; seq.oy = -0.025; }
     await seq.preload((f) => progress(8 + f * 80, f < 0.5 ? 'Tempering' : 'Pouring'));
     document.body.classList.add('seq-on');
@@ -230,6 +248,7 @@ async function boot() {
   document.body.classList.remove('is-loading');
   choreograph(); wireCards(); wireChrome(); introAnim();
   lenis?.start(); ScrollTrigger.refresh();
+  if (location.hash.length > 1 && $(location.hash)) setTimeout(() => { const el = $(location.hash); lenis ? lenis.scrollTo(el, { immediate: true, force: true }) : el.scrollIntoView(); }, 120);
   window.__lenis = lenis; window.__siteReady = true;
 }
 boot();

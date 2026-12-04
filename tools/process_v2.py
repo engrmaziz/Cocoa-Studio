@@ -21,9 +21,15 @@ for f in sorted(glob.glob(f"{srcd}/f*.jpg")):
     if os.path.exists(o) and os.path.getmtime(o) > os.path.getmtime(f): continue
     im = Image.open(f); ch = round(im.height * 0.78); cw = round(ch * 9 / 16); x0 = (im.width - cw) // 2
     im.crop((x0, im.height - ch, x0 + cw, im.height)).resize((540, 960), Image.LANCZOS).save(o, quality=93)
-CL = {"pour": ["pour_wide_r100_1280", "pour_tall_r100_540c"], "snap": ["snap_wide_1280", "snap_tall_540"]}
+sys.path.insert(0, "/workspace/cocoa-studio-by-esha/tools"); from grade_pour import grade
+for d in ("pour3_wide_1280", "pour3_tall_720"):   # post grade: soften the pool's bright reflection
+    os.makedirs(f"{R}/{d}g", exist_ok=True)
+    for f in sorted(glob.glob(f"{R}/{d}/f*.jpg")):
+        o = f"{R}/{d}g/{os.path.basename(f)}"
+        if not os.path.exists(o) or os.path.getmtime(o) < os.path.getmtime(f): grade(Image.open(f)).save(o, quality=94)
+CL = {"pour": ["pour3_wide_1280g", "pour3_tall_720g"], "snap": ["snap_wide_1280", "snap_tall_540"]}  # v3: procedural ribbon pour
 man = {}
-for variant, idx, width in (("wide", 0, 1280), ("wide-sm", 0, 854), ("tall", 1, 540)):
+for variant, idx, width in (("wide", 0, 1280), ("wide-sm", 0, 854), ("tall", 1, 720)):
     clips = []
     for clip in ("pour", "snap"):
         fs = sorted(glob.glob(f"{R}/{CL[clip][idx]}/f*.jpg"))
@@ -42,5 +48,5 @@ print(json.dumps(man))
 # hero poster = first frame of first wide clip; story still = a macro pour frame if present
 if "wide" in man:
     c = man["wide"]["clips"][0]["name"]; Image.open(f"{P}/seq/wide/{c}/001.webp").convert("RGB").save(f"{P}/hero-poster.jpg", quality=86)
-st = sorted(glob.glob(f"{R}/pour_wide_r100_1280/f*.jpg")) or sorted(glob.glob(f"{R}/snap_wide_1280/f*.jpg"))
-if st: Image.open(st[min(len(st) - 1, 84)]).convert("RGB").save(f"{P}/media/story.webp", quality=82, method=5)
+st = sorted(glob.glob(f"{R}/pour3_wide_1280g/f*.jpg")) or sorted(glob.glob(f"{R}/snap_wide_1280/f*.jpg"))
+if st: Image.open(st[min(len(st) - 1, 80)]).convert("RGB").save(f"{P}/media/story.webp", quality=82, method=5)
